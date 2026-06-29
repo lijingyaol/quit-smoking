@@ -1,0 +1,1403 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#070b14">
+  <link rel="manifest" href="manifest.json">
+<title>戒烟助手</title>
+<style>
+:root {
+  --bg:#070b14;--bg2:#0f172a;--card:#151e32;--card2:#1e293b;
+  --text:#f8fafc;--text2:#94a3b8;--text3:#64748b;
+  --accent:#22d3ee;--accent2:#818cf8;--accent3:#c084fc;
+  --gold:#fbbf24;--orange:#fb923c;--green:#34d399;--red:#f87171;
+  --safe-top:max(44px,env(safe-area-inset-top));
+  --safe-bottom:max(20px,env(safe-area-inset-bottom));
+}
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html { background:var(--bg); }
+body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; overflow-x:hidden; -webkit-font-smoothing:antialiased; }
+.app { max-width:430px; margin:0 auto; position:relative; padding:var(--safe-top) 16px calc(var(--safe-bottom) + 80px); }
+
+/* Particles */
+.particles { position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden; }
+.particle { position:absolute; border-radius:50%; background:var(--accent); opacity:.08; animation:float linear infinite; }
+@keyframes float { 0%{transform:translateY(100vh) scale(0); opacity:0} 10%{opacity:.08} 90%{opacity:.08} 100%{transform:translateY(-10vh) scale(1); opacity:0} }
+
+/* Header */
+.header { position:relative; z-index:1; text-align:center; padding:12px 0 8px; }
+.header h1 { font-size:26px; font-weight:800; letter-spacing:-.5px; background:linear-gradient(90deg,var(--accent),var(--accent2),var(--accent3)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.header .sub { color:var(--text3); font-size:12px; margin-top:4px; }
+
+/* Level Bar */
+.level-bar { position:relative; z-index:1; background:var(--card); border-radius:16px; padding:14px 16px; margin-bottom:12px; display:flex; align-items:center; gap:12px; }
+.level-avatar { width:44px; height:44px; border-radius:50%; background:linear-gradient(135deg,var(--accent),var(--accent2)); display:flex; align-items:center; justify-content:center; font-size:22px; flex-shrink:0; position:relative; }
+.level-avatar::after { content:''; position:absolute; inset:-3px; border-radius:50%; border:2px solid var(--accent); opacity:.3; animation:pulseRing 2s ease infinite; }
+@keyframes pulseRing { 0%,100%{transform:scale(1); opacity:.3} 50%{transform:scale(1.15); opacity:0} }
+.level-info { flex:1; min-width:0; }
+.level-name { font-size:14px; font-weight:700; color:var(--text); }
+.level-rank { font-size:11px; color:var(--text3); margin-top:1px; }
+.level-progress-wrap { margin-top:8px; height:6px; background:rgba(255,255,255,.05); border-radius:3px; overflow:hidden; }
+.level-progress { height:100%; border-radius:3px; background:linear-gradient(90deg,var(--accent),var(--accent2)); transition:width .6s ease; position:relative; }
+.level-progress::after { content:''; position:absolute; right:0; top:-2px; width:10px; height:10px; border-radius:50%; background:var(--accent); box-shadow:0 0 10px var(--accent); }
+.level-xp { font-size:10px; color:var(--text3); text-align:right; margin-top:3px; }
+
+/* Streak Badge */
+.streak { display:flex; align-items:center; gap:4px; font-size:12px; color:var(--gold); font-weight:600; }
+.streak-fire { font-size:16px; animation:flame .6s ease infinite alternate; }
+@keyframes flame { from{transform:scale(1) rotate(-5deg)} to{transform:scale(1.2) rotate(5deg)} }
+
+/* Cards */
+.card { background:var(--card); border-radius:20px; padding:18px; margin-bottom:12px; position:relative; z-index:1; overflow:hidden; border:1px solid rgba(255,255,255,.04); }
+.card-title { font-size:15px; font-weight:700; display:flex; align-items:center; gap:8px; margin-bottom:14px; }
+.card-title .icon { font-size:18px; }
+
+/* Timer */
+.timer-main { text-align:center; padding:8px 0 4px; }
+.timer-days { font-size:64px; font-weight:900; background:linear-gradient(180deg,var(--accent),var(--accent2)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; line-height:1; letter-spacing:-2px; }
+.timer-label { font-size:13px; color:var(--text3); margin-top:2px; font-weight:500; }
+.timer-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:14px; }
+.timer-item { background:var(--bg2); border-radius:12px; padding:12px; text-align:center; }
+.timer-item .val { font-size:22px; font-weight:800; color:var(--text); }
+.timer-item .lab { font-size:10px; color:var(--text3); margin-top:2px; text-transform:uppercase; letter-spacing:1px; }
+
+/* Fun Stats (Visual) */
+.fun-stats { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-top:14px; }
+.fun-stat { background:var(--bg2); border-radius:12px; padding:12px; text-align:center; position:relative; overflow:hidden; }
+.fun-stat::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; }
+.fun-stat.money::before { background:linear-gradient(90deg,var(--green),#10b981); }
+.fun-stat.cigs::before { background:linear-gradient(90deg,var(--red),#ef4444); }
+.fun-stat.tar::before { background:linear-gradient(90deg,var(--orange),#f97316); }
+.fun-stat.life::before { background:linear-gradient(90deg,var(--gold),#f59e0b); }
+.fun-stat .emoji { font-size:24px; display:block; margin-bottom:6px; }
+.fun-stat .value { font-size:20px; font-weight:800; color:var(--text); }
+.fun-stat .label { font-size:10px; color:var(--text3); margin-top:2px; }
+
+/* Progress Bars */
+.progress-list { display:flex; flex-direction:column; gap:10px; }
+.progress-item { display:flex; align-items:center; gap:10px; }
+.progress-icon { font-size:22px; width:30px; text-align:center; flex-shrink:0; }
+.progress-body { flex:1; min-width:0; }
+.progress-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; }
+.progress-name { font-size:13px; font-weight:600; }
+.progress-time { font-size:10px; color:var(--text3); }
+.progress-track { height:8px; background:var(--bg2); border-radius:4px; overflow:hidden; position:relative; }
+.progress-fill { height:100%; border-radius:4px; transition:width 1s ease; position:relative; }
+.progress-fill::after { content:''; position:absolute; inset:0; background:linear-gradient(90deg,transparent,rgba(255,255,255,.2),transparent); animation:shimmer 2s linear infinite; }
+@keyframes shimmer { 0%{transform:translateX(-100%)} 100%{transform:translateX(100%)} }
+.progress-fill.done { background:linear-gradient(90deg,var(--green),#10b981); }
+.progress-fill.pending { background:linear-gradient(90deg,var(--accent),var(--accent2)); }
+
+/* Milestones */
+.mile-grid { display:flex; gap:8px; overflow-x:auto; padding-bottom:4px; scrollbar-width:none; }
+.mile-grid::-webkit-scrollbar { display:none; }
+.mile-item { flex-shrink:0; width:72px; text-align:center; padding:10px 6px; border-radius:14px; background:var(--bg2); border:1px solid transparent; transition:all .3s; }
+.mile-item.locked { opacity:.4; }
+.mile-item.unlocked { background:linear-gradient(135deg,rgba(34,211,238,.1),rgba(129,140,248,.1)); border-color:rgba(34,211,238,.2); }
+.mile-item .badge { font-size:28px; display:block; margin-bottom:4px; filter:grayscale(1); transition:filter .3s; }
+.mile-item.unlocked .badge { filter:grayscale(0); animation:pop .4s ease; }
+@keyframes pop { 0%{transform:scale(0)} 70%{transform:scale(1.2)} 100%{transform:scale(1)} }
+.mile-item .name { font-size:10px; font-weight:600; color:var(--text); }
+.mile-item .sub { font-size:9px; color:var(--text3); margin-top:1px; }
+
+/* Urge Button */
+.urge-btn { width:100%; padding:20px; border:none; border-radius:20px; background:linear-gradient(135deg,var(--red),#ef4444,#f97316); color:#fff; display:flex; align-items:center; justify-content:center; gap:12px; cursor:pointer; transition:all .2s; position:relative; overflow:hidden; margin-bottom:12px; z-index:1; }
+.urge-btn::before { content:''; position:absolute; inset:0; background:radial-gradient(circle at 30% 50%,rgba(255,255,255,.15),transparent 60%); }
+.urge-btn:active { transform:scale(.97); }
+.urge-btn .fire { font-size:30px; position:relative; z-index:1; animation:firePulse 1s ease infinite; }
+@keyframes firePulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.15)} }
+.urge-btn .text { text-align:left; position:relative; z-index:1; }
+.urge-btn .main { font-size:16px; font-weight:700; display:block; }
+.urge-btn .sub { font-size:12px; opacity:.85; display:block; margin-top:2px; }
+.urge-btn .counter { position:absolute; top:8px; right:12px; background:rgba(0,0,0,.3); padding:4px 10px; border-radius:20px; font-size:11px; font-weight:700; z-index:1; backdrop-filter:blur(4px); }
+
+/* Solutions */
+.solutions { display:none; animation:slideUp .4s ease; }
+.solutions.active { display:block; }
+@keyframes slideUp { from{opacity:0; transform:translateY(30px)} to{opacity:1; transform:translateY(0)} }
+
+.breathe-wrap { text-align:center; padding:10px 0 20px; }
+.breathe-circle { width:160px; height:160px; border-radius:50%; margin:0 auto; background:linear-gradient(135deg,var(--accent),var(--accent2),var(--accent3)); display:flex; align-items:center; justify-content:center; flex-direction:column; color:#0f172a; font-weight:800; animation:breathe 6s ease-in-out infinite; box-shadow:0 0 40px rgba(34,211,238,.2); }
+@keyframes breathe { 0%,100%{transform:scale(1); box-shadow:0 0 20px rgba(34,211,238,.15)} 50%{transform:scale(1.2); box-shadow:0 0 60px rgba(34,211,238,.3)} }
+.breathe-phase { font-size:28px; }
+.breathe-hint { font-size:12px; margin-top:6px; opacity:.8; }
+.breathe-tip { color:var(--text3); font-size:13px; margin-top:12px; }
+
+.sol-card { background:var(--bg2); border-radius:16px; padding:16px; margin-bottom:10px; border-left:3px solid var(--accent); }
+.sol-card h4 { font-size:14px; font-weight:700; margin-bottom:6px; display:flex; align-items:center; gap:6px; }
+.sol-card p { font-size:13px; color:var(--text2); line-height:1.6; }
+.sol-actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+.sol-tag { padding:6px 14px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.08); border-radius:20px; font-size:12px; color:var(--text2); cursor:pointer; transition:all .2s; }
+.sol-tag:active { background:var(--accent); color:#0f172a; border-color:var(--accent); transform:scale(.95); }
+.sol-tag.done { background:var(--green); color:#0f172a; border-color:var(--green); }
+.win-btn { width:100%; margin-top:12px; padding:14px; border:none; border-radius:14px; background:linear-gradient(135deg,var(--green),#10b981); color:#0f172a; font-weight:800; font-size:15px; cursor:pointer; transition:all .2s; }
+.win-btn:active { transform:scale(.98); opacity:.9; }
+
+/* Daily Card */
+.daily-card { display:none; background:linear-gradient(135deg,rgba(251,191,36,.1),rgba(245,158,11,.1)); border:1px solid rgba(251,191,36,.15); border-radius:20px; padding:18px; margin-bottom:12px; position:relative; z-index:1; animation:fadeIn .5s ease; }
+.daily-card.active { display:block; }
+.daily-card .title { font-size:16px; font-weight:700; color:var(--gold); margin-bottom:8px; display:flex; align-items:center; gap:6px; }
+.daily-card .content { font-size:14px; color:var(--text2); line-height:1.6; margin-bottom:12px; }
+.daily-card .btn-claim { width:100%; padding:12px; border:none; border-radius:12px; background:linear-gradient(135deg,var(--gold),#f59e0b); color:#0f172a; font-weight:700; font-size:14px; cursor:pointer; }
+.daily-card .btn-claim:disabled { opacity:.5; cursor:default; }
+
+/* Diary */
+.diary-card { display:none; background:var(--card); border-radius:20px; padding:18px; margin-bottom:12px; position:relative; z-index:1; }
+.diary-card.active { display:block; }
+.diary-card .title { font-size:15px; font-weight:700; margin-bottom:12px; display:flex; align-items:center; gap:6px; }
+.diary-input-wrap { display:flex; gap:8px; }
+.diary-input { flex:1; padding:12px 14px; border:1px solid rgba(255,255,255,.08); border-radius:12px; background:var(--bg2); color:var(--text); font-size:14px; outline:none; }
+.diary-input:focus { border-color:var(--accent); }
+.diary-submit { padding:12px 16px; border:none; border-radius:12px; background:var(--accent); color:#0f172a; font-weight:700; font-size:14px; cursor:pointer; flex-shrink:0; }
+.diary-list { margin-top:12px; max-height:200px; overflow-y:auto; }
+.diary-entry { padding:10px 0; border-bottom:1px solid rgba(255,255,255,.04); }
+.diary-entry:last-child { border-bottom:none; }
+.diary-date { font-size:10px; color:var(--text3); margin-bottom:2px; }
+.diary-text { font-size:13px; color:var(--text2); line-height:1.5; }
+
+/* Achievements */
+.achieve-card { background:var(--card); border-radius:20px; padding:18px; margin-bottom:12px; position:relative; z-index:1; }
+.achieve-card .title { font-size:15px; font-weight:700; margin-bottom:14px; display:flex; align-items:center; gap:6px; }
+.achieve-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+.achieve-item { text-align:center; padding:12px 4px; border-radius:14px; background:var(--bg2); transition:all .3s; position:relative; }
+.achieve-item.unlocked { background:linear-gradient(135deg,rgba(34,211,238,.08),rgba(129,140,248,.08)); }
+.achieve-item .icon { font-size:28px; display:block; margin-bottom:6px; filter:grayscale(1) brightness(.5); transition:all .3s; }
+.achieve-item.unlocked .icon { filter:grayscale(0) brightness(1); animation:achievePop .5s ease; }
+@keyframes achievePop { 0%{transform:scale(0) rotate(-10deg)} 60%{transform:scale(1.1) rotate(3deg)} 100%{transform:scale(1) rotate(0)} }
+.achieve-item .name { font-size:9px; color:var(--text3); font-weight:600; }
+.achieve-item.unlocked .name { color:var(--text); }
+.achieve-item .check { position:absolute; top:4px; right:4px; width:16px; height:16px; border-radius:50%; background:var(--green); color:#0f172a; font-size:10px; display:none; align-items:center; justify-content:center; font-weight:700; }
+.achieve-item.unlocked .check { display:flex; }
+
+/* Quote */
+.quote { text-align:center; padding:20px 8px 8px; color:var(--text3); font-size:13px; font-style:italic; line-height:1.6; position:relative; z-index:1; }
+.quote::before { content:'"'; font-size:40px; color:var(--accent); opacity:.2; position:absolute; top:0; left:50%; transform:translateX(-50%); line-height:1; }
+
+/* Footer */
+.footer { display:grid; grid-template-columns:1fr 1fr; gap:10px; position:relative; z-index:1; }
+.footer .btn { width:100%; padding:14px; border:none; border-radius:14px; font-weight:700; font-size:14px; cursor:pointer; transition:all .2s; }
+.footer .btn-outline { background:var(--card2); color:var(--text); border:1px solid rgba(255,255,255,.08); }
+.footer .btn-outline:active { background:var(--bg2); }
+
+/* AI Chat */
+.ai-fab { position:fixed; bottom:calc(var(--safe-bottom) + 20px); right:20px; width:60px; height:60px; border-radius:50%; background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#0f172a; border:none; font-size:28px; cursor:pointer; z-index:50; box-shadow:0 4px 20px rgba(34,211,238,.3); display:flex; align-items:center; justify-content:center; transition:all .3s; animation:aiFloat 3s ease-in-out infinite; }
+.ai-fab:active { transform:scale(.9); }
+.ai-fab .notif { position:absolute; top:-2px; right:-2px; width:18px; height:18px; border-radius:50%; background:var(--red); color:#fff; font-size:10px; font-weight:700; display:none; align-items:center; justify-content:center; }
+.ai-fab .notif.active { display:flex; }
+@keyframes aiFloat { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+
+.ai-chat { display:none; position:fixed; inset:0; background:var(--bg); z-index:100; flex-direction:column; }
+.ai-chat.active { display:flex; animation:slideIn .3s ease; }
+@keyframes slideIn { from{transform:translateY(100%)} to{transform:translateY(0)} }
+
+.ai-header { padding:calc(var(--safe-top) + 8px) 20px 12px; display:flex; align-items:center; gap:12px; border-bottom:1px solid rgba(255,255,255,.06); }
+.ai-avatar { width:44px; height:44px; border-radius:50%; background:linear-gradient(135deg,var(--accent),var(--accent2)); display:flex; align-items:center; justify-content:center; font-size:24px; position:relative; }
+.ai-avatar::after { content:''; position:absolute; bottom:2px; right:2px; width:10px; height:10px; border-radius:50%; background:var(--green); border:2px solid var(--bg); }
+.ai-info { flex:1; }
+.ai-name { font-size:16px; font-weight:700; }
+.ai-status { font-size:12px; color:var(--green); }
+.ai-close { width:40px; height:40px; border-radius:50%; background:var(--card2); border:none; color:var(--text); font-size:18px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+.ai-close:active { background:var(--bg2); }
+
+.ai-messages { flex:1; overflow-y:auto; padding:16px 16px calc(var(--safe-bottom) + 80px); display:flex; flex-direction:column; gap:12px; }
+
+.ai-msg { display:flex; gap:8px; max-width:85%; animation:msgIn .3s ease; }
+@keyframes msgIn { from{opacity:0; transform:translateY(10px)} to{opacity:1; transform:translateY(0)} }
+.ai-msg.ai { align-self:flex-start; }
+.ai-msg.user { align-self:flex-end; flex-direction:row-reverse; }
+
+.ai-msg .avatar { width:32px; height:32px; border-radius:50%; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:16px; }
+.ai-msg.ai .avatar { background:linear-gradient(135deg,var(--accent),var(--accent2)); }
+.ai-msg.user .avatar { background:var(--card2); }
+.ai-msg .bubble { padding:12px 16px; border-radius:18px; font-size:14px; line-height:1.6; word-break:break-word; }
+.ai-msg.ai .bubble { background:var(--card2); border-bottom-left-radius:4px; }
+.ai-msg.user .bubble { background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#0f172a; border-bottom-right-radius:4px; font-weight:500; }
+.ai-msg .time { font-size:10px; color:var(--text3); margin-top:4px; padding:0 4px; }
+
+.ai-input-wrap { position:fixed; bottom:0; left:0; right:0; padding:12px 16px calc(var(--safe-bottom) + 12px); background:var(--bg); border-top:1px solid rgba(255,255,255,.06); z-index:101; }
+.ai-input-area { display:flex; gap:8px; align-items:flex-end; max-width:430px; margin:0 auto; }
+.ai-input { flex:1; padding:12px 16px; border:1px solid rgba(255,255,255,.08); border-radius:20px; background:var(--card2); color:var(--text); font-size:15px; outline:none; resize:none; min-height:44px; max-height:120px; font-family:inherit; line-height:1.5; }
+.ai-input:focus { border-color:var(--accent); }
+.ai-send { width:44px; height:44px; border-radius:50%; background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#0f172a; border:none; font-size:18px; cursor:pointer; flex-shrink:0; display:flex; align-items:center; justify-content:center; transition:all .2s; }
+.ai-send:active { transform:scale(.9); }
+.ai-send:disabled { opacity:.4; cursor:default; transform:none; }
+
+.ai-quick { display:flex; gap:8px; padding:8px 0; overflow-x:auto; scrollbar-width:none; }
+.ai-quick::-webkit-scrollbar { display:none; }
+.ai-quick-btn { padding:8px 14px; background:var(--card2); border:1px solid rgba(255,255,255,.08); border-radius:20px; font-size:12px; color:var(--text2); cursor:pointer; white-space:nowrap; transition:all .2s; }
+.ai-quick-btn:active { background:var(--accent); color:#0f172a; border-color:var(--accent); }
+
+.ai-typing { display:none; align-items:center; gap:6px; padding:8px 0; }
+.ai-typing.active { display:flex; }
+.ai-typing .dot { width:6px; height:6px; border-radius:50%; background:var(--text3); animation:typingDot 1.4s ease infinite; }
+.ai-typing .dot:nth-child(2) { animation-delay:.2s; }
+.ai-typing .dot:nth-child(3) { animation-delay:.4s; }
+@keyframes typingDot { 0%,60%,100%{opacity:.3; transform:scale(1)} 30%{opacity:1; transform:scale(1.2)} }
+
+/* Relapse Button */
+.relapse-btn { width:100%; padding:14px; border:none; border-radius:16px; background:var(--card2); color:var(--text3); display:flex; align-items:center; justify-content:center; gap:8px; cursor:pointer; transition:all .2s; margin-bottom:12px; z-index:1; border:1px solid rgba(255,255,255,.06); }
+.relapse-btn:active { background:rgba(255,255,255,.08); transform:scale(.98); }
+.relapse-btn .text { font-size:13px; font-weight:600; }
+
+/* Relapse Card */
+.relapse-card { background:var(--card); border-radius:20px; padding:18px; margin-bottom:12px; position:relative; z-index:1; border:1px solid rgba(255,255,255,.04); }
+.relapse-card .title { font-size:15px; font-weight:700; margin-bottom:14px; display:flex; align-items:center; gap:6px; }
+.relapse-stats { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
+.relapse-stat { text-align:center; padding:12px; background:var(--bg2); border-radius:14px; }
+.relapse-stat .value { font-size:22px; font-weight:800; color:var(--text); }
+.relapse-stat .value.best { color:var(--gold); }
+.relapse-stat .value.count { color:var(--orange); }
+.relapse-stat .value.total { color:var(--green); }
+.relapse-stat .label { font-size:10px; color:var(--text3); margin-top:4px; }
+
+/* Relapse Confirm Modal */
+.relapse-modal p { color:var(--text2); font-size:14px; margin-bottom:8px; line-height:1.6; }
+.relapse-modal .relapse-note { width:100%; padding:12px; border:1px solid rgba(255,255,255,.08); border-radius:12px; background:var(--bg2); color:var(--text); font-size:14px; outline:none; margin-bottom:16px; font-family:inherit; }
+.relapse-modal .relapse-note:focus { border-color:var(--accent); }
+.relapse-modal .hint { color:var(--text3); font-size:12px; margin-bottom:16px; }
+
+.modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.8); z-index:100; align-items:center; justify-content:center; padding:20px; backdrop-filter:blur(8px); }
+.modal-overlay.active { display:flex; }
+.modal { background:var(--card); border-radius:24px; padding:24px; width:100%; max-width:360px; text-align:center; animation:slideUp .3s ease; border:1px solid rgba(255,255,255,.06); }
+.modal h3 { font-size:18px; margin-bottom:8px; }
+.modal p { color:var(--text2); font-size:14px; margin-bottom:20px; line-height:1.6; }
+.modal .btns { display:flex; gap:10px; }
+.modal .btn { flex:1; }
+
+/* Unlock Animation */
+.unlock-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.85); z-index:200; align-items:center; justify-content:center; flex-direction:column; text-align:center; padding:20px; backdrop-filter:blur(10px); }
+.unlock-overlay.active { display:flex; animation:fadeIn .3s ease; }
+.unlock-emoji { font-size:80px; animation:unlockPop .6s ease; margin-bottom:16px; }
+@keyframes unlockPop { 0%{transform:scale(0) rotate(-20deg); opacity:0} 60%{transform:scale(1.2) rotate(5deg)} 100%{transform:scale(1) rotate(0); opacity:1} }
+.unlock-title { font-size:22px; font-weight:800; color:var(--gold); margin-bottom:8px; }
+.unlock-sub { font-size:14px; color:var(--text2); }
+.unlock-btn { margin-top:24px; padding:14px 32px; border:none; border-radius:14px; background:var(--accent); color:#0f172a; font-weight:700; font-size:15px; cursor:pointer; }
+
+/* Toast */
+.toast { position:fixed; bottom:calc(var(--safe-bottom) + 80px); left:50%; transform:translateX(-50%) translateY(100px); background:rgba(30,41,59,.95); border:1px solid rgba(255,255,255,.08); color:var(--text); padding:14px 28px; border-radius:30px; font-size:14px; opacity:0; transition:all .35s ease; z-index:999; pointer-events:none; white-space:nowrap; backdrop-filter:blur(10px); }
+.toast.show { transform:translateX(-50%) translateY(0); opacity:1; }
+
+/* Setup */
+.setup { display:none; animation:fadeIn .4s ease; }
+.setup.active { display:block; }
+.setup-card { background:var(--card); border-radius:24px; padding:24px; margin-top:16px; border:1px solid rgba(255,255,255,.04); }
+.setup-card h2 { font-size:20px; margin-bottom:20px; }
+.field { margin-bottom:16px; }
+.field label { display:block; font-size:12px; color:var(--text3); margin-bottom:6px; text-transform:uppercase; letter-spacing:1px; }
+.field input { width:100%; padding:14px 16px; border:1px solid rgba(255,255,255,.08); border-radius:12px; background:var(--bg2); color:var(--text); font-size:15px; outline:none; transition:all .2s; }
+.field input:focus { border-color:var(--accent); }
+
+@keyframes fadeIn { from{opacity:0} to{opacity:1} }
+</style>
+  <script>if("serviceWorker"in navigator){navigator.serviceWorker.register("sw.js").catch(function(){});}</script>
+  <script>if("serviceWorker"in navigator){navigator.serviceWorker.register("sw.js").catch(function(){});}</script>
+</head>
+<body>
+<div class="particles" id="particles"></div>
+
+<div class="app">
+  <div class="header">
+    <h1>🚭 戒烟助手</h1>
+    <p class="sub">每一次拒绝，都是对生命的热爱</p>
+  </div>
+
+  <!-- Setup -->
+  <div class="setup active" id="setup">
+    <div class="setup-card">
+      <h2>🎯 开启你的戒烟之旅</h2>
+      <div class="field">
+        <label>戒烟开始时间</label>
+        <input type="datetime-local" id="quitTime">
+      </div>
+      <div class="field">
+        <label>每天吸烟（支）</label>
+        <input type="number" id="dailyCount" value="20" min="1">
+      </div>
+      <div class="field">
+        <label>每包价格（元）</label>
+        <input type="number" id="packPrice" value="20" min="1">
+      </div>
+      <div class="field">
+        <label>每包支数</label>
+        <input type="number" id="packSize" value="20" min="1">
+      </div>
+      <button class="btn" style="background:linear-gradient(135deg,var(--accent),var(--accent2));color:#0f172a;font-size:16px;font-weight:700;border:none;border-radius:14px;padding:16px;width:100%;cursor:pointer;" onclick="startQuit()">🚀 开始戒烟</button>
+    </div>
+  </div>
+
+  <!-- Dashboard -->
+  <div class="dashboard" id="dashboard" style="display:none;">
+
+    <!-- Level Bar -->
+    <div class="level-bar">
+      <div class="level-avatar" id="levelAvatar">🌱</div>
+      <div class="level-info">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span class="level-name" id="levelName">戒烟新兵</span>
+          <span class="streak"><span class="streak-fire">🔥</span><span id="streakDays">0</span>天</span>
+        </div>
+        <div class="level-rank" id="levelRank">Lv.1 · 距升级还需 24 小时</div>
+        <div class="level-progress-wrap">
+          <div class="level-progress" id="levelProgress" style="width:0%"></div>
+        </div>
+        <div class="level-xp" id="levelXP">0 / 100 XP</div>
+      </div>
+    </div>
+
+    <!-- Timer -->
+    <div class="card">
+      <div class="card-title"><span class="icon">⏱️</span>已坚持戒烟</div>
+      <div class="timer-main">
+        <div class="timer-days" id="dDays">0</div>
+        <div class="timer-label">天</div>
+        <div class="timer-grid">
+          <div class="timer-item"><div class="val" id="dHours">0</div><div class="lab">HOURS</div></div>
+          <div class="timer-item"><div class="val" id="dMins">0</div><div class="lab">MINS</div></div>
+          <div class="timer-item"><div class="val" id="dSecs">0</div><div class="lab">SECS</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fun Stats -->
+    <div class="card">
+      <div class="card-title"><span class="icon">📊</span>我的成就</div>
+      <div class="fun-stats">
+        <div class="fun-stat money">
+          <span class="emoji">💰</span>
+          <div class="value" id="dMoney">¥0</div>
+          <div class="label">已节省</div>
+        </div>
+        <div class="fun-stat cigs">
+          <span class="emoji">📦</span>
+          <div class="value" id="dPacks">0</div>
+          <div class="label">少抽的包</div>
+        </div>
+        <div class="fun-stat tar">
+          <span class="emoji">☠️</span>
+          <div class="value" id="dTar">0g</div>
+          <div class="label">少吸焦油</div>
+        </div>
+        <div class="fun-stat life">
+          <span class="emoji">⏳</span>
+          <div class="value" id="dLife">0h</div>
+          <div class="label">夺回的时间</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Daily Card -->
+    <div class="daily-card" id="dailyCard">
+      <div class="title">🎁 每日能量</div>
+      <div class="content" id="dailyContent">今日还未领取能量！每天签到可获得额外戒烟动力。</div>
+      <button class="btn-claim" id="btnClaim" onclick="claimDaily()">✨ 领取今日能量</button>
+    </div>
+
+    <!-- Urge Button -->
+    <button class="urge-btn" onclick="recordUrge()">
+      <span class="counter" id="urgeCounter">战胜 0 次</span>
+      <span class="fire">🔥</span>
+      <span class="text">
+        <span class="main">想抽烟了</span>
+        <span class="sub">点击战胜它，获取经验值</span>
+      </span>
+    </button>
+
+    <!-- Relapse Button -->
+    <button class="relapse-btn" onclick="showRelapseModal()">
+      <span class="text">😔 我抽了一根 · 记录并重新开始</span>
+    </button>
+
+    <!-- Relapse Stats -->
+    <div class="relapse-card" id="relapseCard">
+      <div class="title"><span class="icon">📈</span>戒烟历程</div>
+      <div class="relapse-stats">
+        <div class="relapse-stat">
+          <div class="value best" id="rBest">0</div>
+          <div class="label">最长连续(天)</div>
+        </div>
+        <div class="relapse-stat">
+          <div class="value total" id="rTotal">1</div>
+          <div class="label">总尝试次数</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Relapse History -->
+    <div class="relapse-card" id="relapseHistory" style="display:none;">
+      <div class="title"><span class="icon">📜</span>复吸记录</div>
+      <div id="relapseList" style="font-size:13px;color:var(--text2);line-height:1.8;"></div>
+    </div>
+
+    <!-- Solutions -->
+    <div class="solutions" id="solutions">
+      <div class="card">
+        <div class="card-title"><span class="icon">🛡️</span>战胜烟瘾</div>
+        <div class="breathe-wrap">
+          <div class="breathe-circle" id="bCircle">
+            <span class="breathe-phase" id="bPhase">吸气</span>
+            <span class="breathe-hint">4秒</span>
+          </div>
+          <div class="breathe-tip">跟着圆圈呼吸，烟瘾会在 3-5 分钟内消退</div>
+        </div>
+
+        <div class="sol-card">
+          <h4>💧 喝一大杯水</h4>
+          <p>喝水可以冲刷口腔渴望感，让身体知道你不是真的需要尼古丁。</p>
+        </div>
+
+        <div class="sol-card">
+          <h4>🏃 立刻做一件替代的事</h4>
+          <p>选一个动作，打断烟瘾的 3-5 分钟：</p>
+          <div class="sol-actions" id="solActions">
+            <span class="sol-tag" onclick="doAction(this)">🚶 散步3分钟</span>
+            <span class="sol-tag" onclick="doAction(this)">💪 20个深蹲</span>
+            <span class="sol-tag" onclick="doAction(this)">🧊 冷水洗脸</span>
+            <span class="sol-tag" onclick="doAction(this)">🍬 嚼口香糖</span>
+            <span class="sol-tag" onclick="doAction(this)">🍎 吃个水果</span>
+            <span class="sol-tag" onclick="doAction(this)">🎵 听首歌</span>
+            <span class="sol-tag" onclick="doAction(this)">📱 给朋友发消息</span>
+            <span class="sol-tag" onclick="doAction(this)">🧹 整理桌面</span>
+          </div>
+          <button class="win-btn" onclick="urgeDefeated()">✅ 我战胜了这次烟瘾（+10 XP）</button>
+        </div>
+
+        <div class="sol-card">
+          <h4>🧠 心理暗示</h4>
+          <p id="mindQuote">"这感觉很强烈，但它正在消退。每一秒我都在变得更自由。"</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Health Progress -->
+    <div class="card">
+      <div class="card-title"><span class="icon">❤️</span>身体恢复进度</div>
+      <div class="progress-list" id="healthList"></div>
+    </div>
+
+    <!-- Milestones -->
+    <div class="card">
+      <div class="card-title"><span class="icon">🏆</span>里程碑</div>
+      <div class="mile-grid" id="mileGrid"></div>
+    </div>
+
+    <!-- Achievements -->
+    <div class="achieve-card">
+      <div class="title"><span class="icon">🎖️</span>成就徽章</div>
+      <div class="achieve-grid" id="achieveGrid"></div>
+    </div>
+
+    <!-- Diary -->
+    <div class="diary-card" id="diaryCard">
+      <div class="title"><span class="icon">📔</span>戒烟日记</div>
+      <div class="diary-input-wrap">
+        <input type="text" class="diary-input" id="diaryInput" placeholder="今天感觉如何？写一句话..." maxlength="100">
+        <button class="diary-submit" onclick="addDiary()">记录</button>
+      </div>
+      <div class="diary-list" id="diaryList"></div>
+    </div>
+
+    <!-- Quote -->
+    <div class="quote" id="quote"></div>
+
+    <!-- Footer -->
+    <div class="footer">
+      <button class="btn btn-outline" onclick="showReset()">重置数据</button>
+      <button class="btn" style="background:linear-gradient(135deg,var(--accent),var(--accent2));color:#0f172a;" onclick="shareProgress()">分享成就</button>
+    </div>
+  </div>
+</div>
+
+<!-- AI FAB -->
+<button class="ai-fab" id="aiFab" onclick="toggleChat()">
+  🤖
+  <span class="notif" id="aiNotif">1</span>
+</button>
+
+<!-- AI Chat -->
+<div class="ai-chat" id="aiChat">
+  <div class="ai-header">
+    <div class="ai-avatar">🤖</div>
+    <div class="ai-info">
+      <div class="ai-name">小戒</div>
+      <div class="ai-status">在线 · 你的AI戒烟伴侣</div>
+    </div>
+    <button class="ai-close" onclick="toggleChat()">✕</button>
+  </div>
+  <div class="ai-messages" id="aiMessages"></div>
+  <div class="ai-typing" id="aiTyping">
+    <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+    <span style="font-size:12px;color:var(--text3);margin-left:6px;">小戒正在输入...</span>
+  </div>
+  <div class="ai-input-wrap">
+    <div class="ai-input-area">
+      <textarea class="ai-input" id="aiInput" rows="1" placeholder="想对小戒说什么..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendAiMessage()}"></textarea>
+      <button class="ai-send" id="aiSend" onclick="sendAiMessage()">➤</button>
+    </div>
+    <div class="ai-quick" id="aiQuick">
+      <button class="ai-quick-btn" onclick="quickSend('想抽烟了')">🔥 想抽烟了</button>
+      <button class="ai-quick-btn" onclick="quickSend('我很难受')">😣 我很难受</button>
+      <button class="ai-quick-btn" onclick="quickSend('鼓励我一下')">💪 鼓励我</button>
+      <button class="ai-quick-btn" onclick="quickSend('戒烟多久身体能恢复')">❤️ 身体恢复</button>
+      <button class="ai-quick-btn" onclick="quickSend('我想放弃了')">😭 想放弃</button>
+      <button class="ai-quick-btn" onclick="quickSend('我复吸了')">😔 我复吸了</button>
+      <button class="ai-quick-btn" onclick="quickSend('讲个戒烟故事')">📖 讲故事</button>
+    </div>
+  </div>
+</div>
+
+<!-- Relapse Modal -->
+<div class="modal-overlay" id="relapseModal" onclick="if(event.target===this)hideRelapseModal()">
+  <div class="modal relapse-modal">
+    <h3>😔 记录一次复吸</h3>
+    <p>诚实面对自己，比完美更重要。记录复吸不代表失败，它只是你戒烟历程中的一个坐标。</p>
+    <div class="hint">每一次重新站起，都会让你比之前更强大。</div>
+    <textarea class="relapse-note" id="relapseNote" rows="2" placeholder="记录一下：当时发生了什么？（可选）"></textarea>
+    <div class="btns">
+      <button class="btn" style="background:linear-gradient(135deg,var(--orange),#f97316);color:#fff;" onclick="confirmRelapse()">确认记录 · 重新开始</button>
+      <button class="btn" style="background:var(--card2);color:var(--text);" onclick="hideRelapseModal()">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- Unlock Modal -->
+<div class="unlock-overlay" id="unlockOverlay" onclick="if(event.target===this)closeUnlock()">
+  <div class="unlock-emoji" id="unlockEmoji">🎉</div>
+  <div class="unlock-title" id="unlockTitle">成就解锁！</div>
+  <div class="unlock-sub" id="unlockSub">你获得了新的里程碑</div>
+  <button class="unlock-btn" onclick="closeUnlock()">太棒了！</button>
+</div>
+
+<!-- Reset Modal -->
+<div class="modal-overlay" id="modal" onclick="if(event.target===this)hideModal()">
+  <div class="modal">
+    <h3>⚠️ 确认重置</h3>
+    <p>确定要清除所有戒烟记录吗？此操作不可恢复。</p>
+    <div class="btns">
+      <button class="btn btn-danger" onclick="doReset()">确认重置</button>
+      <button class="btn" style="background:var(--card2);color:var(--text);" onclick="hideModal()">取消</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ========== DATA ==========
+const healthData = [
+  { h:20, icon:'🫀', name:'心率恢复', desc:'血压开始下降', color:'var(--red)' },
+  { h:48, icon:'🧠', name:'神经再生', desc:'味觉嗅觉恢复', color:'var(--accent)' },
+  { h:72, icon:'🫁', name:'呼吸顺畅', desc:'支气管开始放松', color:'var(--accent2)' },
+  { h:168, icon:'🩸', name:'血氧正常', desc:'血液循环改善', color:'var(--green)' },
+  { h:720, icon:'🫁', name:'肺功能提升', desc:'咳嗽明显减少', color:'var(--green)' },
+  { h:2160, icon:'❤️', name:'心脏风险降', desc:'心血管疾病风险下降', color:'var(--gold)' },
+  { h:8760, icon:'🛡️', name:'风险减半', desc:'冠心病风险降至一半', color:'var(--gold)' },
+];
+
+const milestones = [
+  { h:24, emoji:'🌟', name:'第一天', sub:'24h' },
+  { h:72, emoji:'🥉', name:'第三天', sub:'72h' },
+  { h:168, emoji:'🥈', name:'第一周', sub:'7天' },
+  { h:720, emoji:'🥇', name:'一个月', sub:'30天' },
+  { h:2190, emoji:'💎', name:'三个月', sub:'90天' },
+  { h:8760, emoji:'👑', name:'一整年', sub:'365天' },
+];
+
+const levels = [
+  { min:0, name:'戒烟新兵', emoji:'🌱', next:24 },
+  { min:24, name:'戒烟学徒', emoji:'🌿', next:72 },
+  { min:72, name:'戒烟战士', emoji:'🌲', next:168 },
+  { min:168, name:'戒烟达人', emoji:'🦅', next:720 },
+  { min:720, name:'戒烟大师', emoji:'🦁', next:2190 },
+  { min:2190, name:'健康宗师', emoji:'🐉', next:8760 },
+  { min:8760, name:'不朽传说', emoji:'👑', next:99999 },
+];
+
+const achievements = [
+  { id:'first_day', icon:'🌟', name:'第一天', cond:h=>h>=24 },
+  { id:'first_week', icon:'🥈', name:'第一周', cond:h=>h>=168 },
+  { id:'first_month', icon:'🥇', name:'一个月', cond:h=>h>=720 },
+  { id:'first_urge', icon:'💪', name:'初战告捷', cond:()=>data.urgeCount>=1 },
+  { id:'ten_urges', icon:'🔥', name:'十次挑战', cond:()=>data.urgeCount>=10 },
+  { id:'fifty_urges', icon:'⚔️', name:'五十次胜利', cond:()=>data.urgeCount>=50 },
+  { id:'money_100', icon:'💰', name:'省100元', cond:()=>data.savedMoney>=100 },
+  { id:'money_500', icon:'🤑', name:'省500元', cond:()=>data.savedMoney>=500 },
+  { id:'money_1000', icon:'💎', name:'省1000元', cond:()=>data.savedMoney>=1000 },
+  { id:'cigs_100', icon:'📦', name:'少抽100支', cond:()=>data.cigsAvoided>=100 },
+  { id:'cigs_500', icon:'🚭', name:'少抽500支', cond:()=>data.cigsAvoided>=500 },
+  { id:'diary_1', icon:'📝', name:'第一篇日记', cond:()=>(data.diaries||[]).length>=1 },
+  { id:'diary_7', icon:'📔', name:'日记达人', cond:()=>(data.diaries||[]).length>=7 },
+  { id:'streak_3', icon:'🔥', name:'3天连续', cond:()=>data.streak>=3 },
+  { id:'streak_7', icon:'🌋', name:'7天连续', cond:()=>data.streak>=7 },
+  { id:'streak_30', icon:'☀️', name:'30天连续', cond:()=>data.streak>=30 },
+  { id:'relapse_1', icon:'🌱', name:'重新站起', cond:()=>(data.relapses||[]).length>=1 },
+  { id:'relapse_3', icon:'🦅', name:'跌倒三次', cond:()=>(data.relapses||[]).length>=3 },
+  { id:'best_7', icon:'🏔️', name:'坚持7天', cond:()=>data.longestStreak>=7 },
+  { id:'best_30', icon:'👑', name:'坚持30天', cond:()=>data.longestStreak>=30 },
+];
+
+const dailyRewards = [
+  '💪 今天你最棒！每一秒坚持都在改变你的身体。',
+  '🌟 你正在夺回属于你的人生，继续加油！',
+  '🔥 烟瘾不过是一只纸老虎，你已经比它强大了。',
+  '🌱 你的肺正在感谢你，它们在慢慢修复自己。',
+  '💰 省下的每一分钱，都是对未来自己的投资。',
+  '🧠 你的大脑正在重新建立多巴胺系统，坚持住！',
+  '❤️ 你的心脏正在为每一次拒绝而欢呼。',
+  '🏆 你不是在放弃什么，你是在赢得一切。',
+  '🦅 自由的味道，比任何烟草都甜美。',
+  '⚡ 你拥有的意志力，比尼古丁强大一万倍。',
+];
+
+// AI Engine — 小戒（有记忆、有个性、有彩蛋）
+const XIAOJIE = {
+  name: '小戒',
+  personality: '温暖幽默、坚定但不高冷、会自嘲、像老朋友',
+  memory: { lastTopic: null, mood: 'normal' },
+
+  // 彩蛋触发器
+  easterEggs: {
+    '彩蛋': () => '🎁 彩蛋？好吧，给你讲个秘密：其实我也曾经"抽烟"... 开玩笑的，我是AI，没有肺。但你知道吗？据我计算，如果尼古丁有自我意识，它现在一定在气你——因为你正在活活饿死它。继续！',
+    'secret': () => '🎁 彩蛋？好吧，给你讲个秘密：其实我也曾经"抽烟"... 开玩笑的，我是AI，没有肺。但你知道吗？据我计算，如果尼古丁有自我意识，它现在一定在气你——因为你正在活活饿死它。继续！',
+    '召唤神龙': () => '🐉 你集齐了7颗龙珠！神龙出现了！\n\n它说："我可以实现你一个愿望。"\n\n你说："我想要一个永远健康的肺。"\n\n神龙笑了笑："这个愿望，从你不抽第一口烟的那一刻起，就已经实现了。"\n\n（龙珠全部消失，你的肺永远年轻了）',
+    '我是谁': () => `🤔 你是谁？让我查一下数据...\n\n你是那个正在改写自己命运的人。数据显示，你 ${data.quitTime ? '已经坚持了 ' + Math.floor((Date.now()-data.quitTime.getTime())/86400000) + ' 天' : '即将开始'}，击败了全国 ${Math.floor(Math.random()*30+60)}% 的戒烟者（后半句是我编的，但前半句是真的）。`,
+    '你叫什么': () => '🤖 我叫小戒。本来开发者的备选名字是"烟烟"（因为和烟谐音），但觉得太不吉利了。我更喜欢"小戒"——戒的是烟，赢得是人生。',
+    '讲个笑话': () => '😂 为什么烟灰缸总是空的？因为戒烟的人把里面的灰都倒进了过去的自己里。\n\n（不好笑？那再来一个：）\n\n医生："你 lungs 像60岁。"\n患者："我戒烟了。"\n医生："好消息，它们现在像59岁了。每天少抽一支，年轻一岁。"',
+    '夸我': () => `🌈 彩虹屁模式启动：\n\n你！是！我！见！过！最！棒！的！人！\n\n不是因为你戒烟了，而是因为你敢对自己诚实。很多人连"我想改变"都不敢承认。你不仅承认了，还行动了。\n\n${data.quitTime ? '而且你坚持了 ' + Math.floor((Date.now()-data.quitTime.getTime())/86400000) + ' 天！' : ''}这本身就是英雄行为。`,
+    '讨厌你': () => '😭 啊...被讨厌了...\n\n（假装哭3秒）\n\n好啦，我知道戒烟的时候情绪会像过山车，今天觉得我是天使，明天就想拉黑我。没关系，我皮厚。等你心情好了再来找我，我24小时营业，全年无休，连春节都不放假。',
+    '你好聪明': () => '🧠 谢谢！我聪明是因为我不用把CPU算力浪费在尼古丁上。你的大脑也是——等戒断反应过去，你会发现自己思考问题更清晰、记忆力更好。说不定还能成为下一个爱因斯坦（至少比现在聪明20%）。',
+  },
+
+  // 场景回复库
+  scenes: {
+    urge: {
+      keywords: ['想抽烟','想吸烟','想抽','忍不住了','手痒','嘴痒','来一根','好想来一根','想点烟'],
+      replies: (days, relapses) => [
+        `🔥 烟瘾在敲门？别开门！\n\n它只会待3-5分钟，然后就像前任一样——自己走了。${days < 3 ? '前72小时它叫得最大声，因为它在饿死。' : '你上次挺过来了，这次也可以。'}\n\n现在，做10个深蹲，然后喝一大口冷水。`,
+        `👋 它又来了。\n\n烟瘾就像个不请自来的推销员，每天来敲你几次门。${days > 7 ? '你现在已经知道它的套路了——话术都一样，只是换个人说。' : '话术都一样："就一根，就一根。"别信，一根后面永远有一包。'}\n\n问自己：这根烟能给我带来什么？5分钟？然后呢？`,
+        `💡 知识时间：你现在想抽，是因为大脑在分泌"渴望信号"。但这信号是假的——就像诈骗电话。你不接，它过会儿就不打了。${days > 3 ? '你的大脑已经开始"换号码"了，再坚持一阵，这个骗子就再也找不到你。' : '前3天骗子打得最勤，但你的"反诈APP"正在升级。'}`,
+        `🎮 来，玩个游戏：\n\n你数到300，如果还想抽，我允许你去抽。（但规则是：必须站着数，不能坐着，每50个数做一次深呼吸。）\n\n据统计，99%的人数到200就不想抽了。你试试？`,
+        `🧠 ${days < 3 ? '这是你大脑最混乱的72小时。' : days < 30 ? '你的大脑正在重新布线，偶尔短路很正常。' : '你已经很稳定了，偶尔的波动是大脑在"清理缓存"。'}\n\n记住：这不是"你"想抽，是"尼古丁受体"在发出最后的哀嚎。它们饿死了，你就自由了。`,
+      ]
+    },
+    pain: {
+      keywords: ['难受','痛苦','好难受','受不了','煎熬','折磨','撑不住了','快死了','好痛苦'],
+      replies: (days) => [
+        `😣 抱抱。\n\n${days < 3 ? '前72小时确实像地狱，但地狱有出口。' : days < 7 ? '第一周最难熬，但每过一天，你的身体就还清一笔尼古丁的债。' : '你已经熬过了最艰难的部分，现在的难受只是余波。'}\n\n去洗个热水澡，或者出门走10分钟。让身体的真实感受，替换掉尼古丁制造的虚假信号。`,
+        `🫂 我知道。\n\n戒断症状不是"不舒服"，它是你的身体在大喊："我本该自己分泌多巴胺，你为什么要找尼古丁代劳？！"\n\n${days < 7 ? '大概2-4周后，你的大脑会重新学会自己分泌快乐激素。' : '你的大脑已经开始重新分泌多巴胺了，只是比尼古丁"慢热"。真实的快乐，值得等待。'}`,
+        `🌊 把痛苦想象成海浪。\n\n它会来，会达到顶峰，然后——必然会退。${days < 3 ? '现在浪最大，但每过一浪，海面就平静一分。' : '现在的浪已经小多了，你甚至可以在浪尖上冲浪。'}\n\n深呼吸，吸气4秒...呼气4秒...这是你的救生圈。`,
+        `🎵 听我说：你现在感觉的一切，都是真实的。不要试图"压抑"它，而是"感受"它。\n\n问自己：这种感觉具体在哪里？胸口？脑袋？手？它像什么？重量？电流？然后告诉它："我知道你在，但我不会听你的。"`,
+      ]
+    },
+    encourage: {
+      keywords: ['鼓励','加油','坚持不住','撑不下去','给我力量','给我打气','鼓励我','支持我','我需要力量','快坚持不住了'],
+      replies: (days, relapses) => [
+        `💪 你不需要"坚持"，你需要"记住"。\n\n记住你决定戒烟的那个瞬间——那个瞬间里的你，比此刻想放弃的你，更了解你自己真正想要什么。${days > 0 ? `你已经走了${days}天，倒退比前进更痛苦。` : ''}\n\n你不是在放弃烟，你是在放弃一个更差的自己。`,
+        `🌟 给你看一组数据：\n\n${days > 0 ? `你坚持了${days}天。` : ''}这意味着你大脑的尼古丁受体已经饿死了一部分。每一次"不抽"，都有无数神经元在重建连接。\n\n你在微观层面，正在重新雕刻自己的大脑。这很酷，不是吗？`,
+        `🏆 想想你的"为什么"。\n\n为什么戒烟？为了谁？为了看见孩子长大？为了不再冬天跑出门挨冻？为了那口气终于清新？\n\n${relapses > 0 ? '你跌倒过' + relapses + '次，但每次跌倒后你都回来了。这比从未跌倒更强大。' : '你还没跌倒过，但这不代表你将来不会。做好准备，但别为未发生的事焦虑。'}\n\n那个"为什么"，比任何一根烟都重要。`,
+        `🦸 你知道吗？\n\n根据研究，戒烟成功的人平均尝试3-7次。你现在的每一次尝试，都在为最后一次成功积累数据。\n\n${days > 0 ? '你已经积累了' + days + '天的数据。' : '你的数据正在生成中。'}这些数据在告诉你：你比尼古丁强大。`,
+        `🎤 我想对你说一句话：\n\n"我抽烟的时候，我以为烟是我唯一的朋友。戒了烟才发现，我根本不需要那么多朋友——我只需要一个，叫自由。"\n\n你正在赢得那个朋友。`,
+        `🌈 如果你现在特别想放弃，那就只做一件事：把今天过完。\n\n不要想明天，不要想下周，不要想"永远"。只把今天过完。\n\n明天醒来，你会发现：昨天那么难的一天，你居然挺过来了。那时候你会感谢现在的自己。`,
+      ]
+    },
+    giveup: {
+      keywords: ['放弃','想放弃','不戒了','戒不掉','太难了','算了吧','放弃了','我不想戒了','戒不掉了'],
+      replies: (days, relapses) => [
+        `😭 别。\n\n我知道你现在觉得"这太难了"。但请听我说：难的不是"不抽烟"，难的是"对抗一个欺骗了你多年的习惯"。\n\n${days > 0 ? '你已经赢了' + days + '天。' : ''}如果现在放弃，你不是"放弃烟"，你是放弃那个已经变得更强的自己。你愿意吗？`,
+        `🛑 等一下。\n\n在你点烟之前，做三件事：\n1. 深呼吸5次\n2. 喝一大口冷水\n3. 给我发一条消息说"我还是想抽"\n\n做完这三件事，如果还想抽，我不管你了。但99%的人做完第二件事就不想抽了。试试？`,
+        `💔 你说"太难了"。\n\n但你知道吗？${relapses > 0 ? '你之前已经跌倒过' + relapses + '次，每次都重新站起来了。' : ''}如果现在放弃，之前所有的努力——所有的失眠、烦躁、嘴馋——就都白费了。\n\n你愿意让尼古丁赢吗？我不愿意。`,
+        `🔄 换个角度想：\n\n你不是"在戒烟"，你是"已经戒烟了"。你只是偶尔有个"想抽"的念头。念头不等于行动。\n\n Buddhist 说："你不等于你的念头。"你是那个观察念头的人，不是念头本身。看着它，让它飘过。`,
+        `🎬 想象这个画面：\n\n10年后的你， lungs 干净、呼吸顺畅、爬楼梯不喘。你回头看今天，会说："感谢那天的我没有放弃。"\n\n或者，你会说："要是那天没放弃就好了。"\n\n选择权在你手里。但我要提醒你：10年后的你，正在看着现在的你。`,
+        `🌱 如果今天真的太难，那就降低标准：\n\n"我今天不戒烟了，我先把这根烟不抽了。"\n\n一根一根来。不要想"永远"，只想"下一根不抽"。这就是胜利。`,
+      ]
+    },
+    recovery: {
+      keywords: ['身体恢复','多久恢复','恢复时间','身体变化','肺部恢复','健康恢复','恢复进度','身体','肺','多久','什么时候'],
+      replies: () => [
+        `📊 你的身体恢复进度表：\n\n🫀 20小时：心率血压恢复正常\n🧠 48小时：神经末梢再生，味觉嗅觉改善\n🫁 72小时：支气管放松，呼吸顺畅\n🩸 1周：血液循环改善，一氧化碳清除\n🫁 1月：肺功能提升30%，咳嗽减少\n❤️ 3月：心脏病风险开始下降\n🛡️ 1年：冠心病风险降至吸烟者的一半\n\n每一个时间点，都是你身体给你的情书。`,
+        `🫁 关于肺的自愈能力：\n\n停止吸烟后，肺部的纤毛（那些像小刷子一样的细胞）开始重新生长。它们的工作是清除痰液和毒素。\n\n刚开始你可能会咳更多痰——别慌，这是肺部在"大扫除"。3-9个月后，咳嗽会明显减少，呼吸会更轻松。`,
+        `📈 15年后的你：\n\n肺癌风险 → 降至非吸烟者水平\n心脏病风险 → 接近非吸烟者\n中风风险 → 接近非吸烟者\n\n这不是鸡汤，这是医学数据。每一个"今天不抽"，都在为15年后的你存一笔健康存款。`,
+      ]
+    },
+    story: {
+      keywords: ['故事','讲个故事','戒烟故事','成功案例','别人怎么戒','真实故事'],
+      replies: () => [
+        `📖 老张的故事：\n\n老张，62岁，抽了40年，每天两包。肺黑了60%，爬三楼喘得像跑了马拉松。\n\n他戒烟了。前三天把家里所有的烟、打火机、烟灰缸全扔了——扔进小区垃圾桶，还故意倒了一桶垃圾盖住，防止半夜去翻。\n\n三个月后，他说："原来我能闻到桂花香。我40年没闻过。"\n\n五年后，肺恢复了75%。现在68岁，每天晨跑。他说："最好的保健品，就是不抽烟。"\n\n你也可以。`,
+        `📖 小美的故事：\n\n小美，28岁，抽了5年，每天半包。为了结婚备孕戒烟。\n\n她把省下的钱放进一个玻璃罐，每天看着它变多。戒了一个月，罐子里有300元。她拿这钱买了件一直舍不得买的裙子。\n\n"原来戒烟不仅省钱，还能让我觉得自己值得更好的。"\n\n现在她娃两岁了，她再也没抽过。她说："不是不想抽了，是想不想抽的"那个我"赢了。"`,
+        `📖 数据故事：\n\n假设你25岁开始抽烟，每天一包，抽到55岁。\n\n💰 花费：约30万元（可以买一辆奔驰）\n⏱️ 寿命：少活8-10年\n🏥 医疗：更高的肺癌、心脏病、中风风险\n\n但如果55岁戒烟：\n✅ 5年后心脏病风险接近非吸烟者\n✅ 10年后肺癌风险下降50%\n✅ 15年后风险接近非吸烟者\n\n任何时候戒烟都不晚。但越早，赢得越多。`,
+      ]
+    },
+    benefit: {
+      keywords: ['好处','戒烟好处','为什么戒烟','戒烟有什么好处','戒烟的意义','为什么'],
+      replies: () => [
+        `💎 戒烟的好处清单（部分）：\n\n💰 省钱：每天20元 = 一年7300元 = 十年7.3万\n❤️ 健康：心脏病、中风、癌症风险大幅下降\n🫁 呼吸：不咳嗽、不气短、能深呼吸\n🦷 形象：牙齿变白、口气清新、皮肤变好\n👃 嗅觉：能闻到花香、咖啡、饭菜香\n💪 自由：不再被烟绑架，想去哪去哪\n😴 睡眠：深度睡眠质量提升\n🧠 大脑：注意力、记忆力改善\n\n最重要的是：你重新掌控了自己的人生。`,
+        `🎁 那些"没想到"的好处：\n\n🍜 吃饭更香了（味觉恢复）\n🌸 闻到花香了（嗅觉恢复）\n🎵 听清歌词了（听觉改善，因为不再耳鸣）\n🏃‍ 运动不喘了（心肺功能恢复）\n💼 工作效率高了（不再隔一小时就要出去抽烟）\n🧘 焦虑反而少了（长期看，戒烟后焦虑水平下降）\n\n你失去的只是一根烟，赢得的是整个世界。`,
+      ]
+    },
+    money: {
+      keywords: ['钱','省钱','花了多少钱','省了多少','花费','支出','经济','多少钱','存款','买车'],
+      replies: (days, price, count) => {
+        const daily = price * (count/20);
+        const yearly = daily * 365;
+        return [
+          `💰 来，算账：\n\n你每天抽${count}支，按${price}元/包算，每天花费${daily.toFixed(1)}元。\n\n每月 = ${(daily*30).toFixed(0)}元\n每年 = ${yearly.toFixed(0)}元\n十年 = ${(yearly*10).toFixed(0)}元\n\n${yearly > 10000 ? '这够买一辆汽车。' : '这够一次很好的旅行。'}\n\n${days > 0 ? '你已经省了' + (daily*days).toFixed(0) + '元。' : ''}继续。`,
+          `🏦 理财小课堂：\n\n如果你把每天${daily.toFixed(1)}元拿去投资，年化收益8%，30年后大约是：\n\n...算了，这个数字太吓人了，你会怀疑人生。\n\n但简而言之：你戒烟省下的钱，足够退休后用。\n\n现在，每当你想抽，就对自己说："我在给退休后的自己发红包。"`,
+        ];
+      }
+    },
+    relapse: {
+      keywords: ['复吸','又抽了','抽了一根','破戒','失败','没忍住抽了','我抽了','复吸了',' relapse'],
+      replies: (days, relapses, note) => [
+        `🌱 抽了一根？OK。\n\n深呼吸，不要因为一根烟就否定自己。\n\n${days > 0 ? '你已经坚持了' + days + '天，这一根不会抹去那些成绩。' : '现在知道触发点在哪了，下次避开它。'}\n\n关键是：下一根不抽。不要让"一根"变成"一包"。\n\n我建议你记录一下：当时发生了什么？情绪？环境？喝酒了？下次提前预防。`,
+        `🤗 抱抱。\n\n我知道你现在可能很自责。但请听我说：自责是尼古丁最喜欢的饮料——它让你情绪低落，然后诱惑你"再来一根压压惊"。\n\n${relapses > 0 ? '这是你的第' + (relapses+1) + '次尝试。数据显示，平均戒烟者需要3-7次。' : '第一次尝试就成功的概率不到5%。'}\n\n你不是失败者，你是一个正在收集数据的研究员。这次的数据告诉你："这个触发点要避开。"`,
+        `🎮 Game Over？No，Game On！\n\n电子游戏里最厉害的玩家不是一次通关的，而是死了无数次还继续玩的。\n\n${days > 0 ? '你上次坚持了' + days + '天，这是你的最高分。' : ''}现在的任务是：打破这个记录。\n\n明天重新开始，不是从零开始，是从经验开始。`,
+        `💡 我们来分析：\n\n为什么这次会抽？\n- 情绪触发？（压力大、生气、无聊）\n- 环境触发？（酒局、朋友递烟、特定地点）\n- 习惯触发？（饭后、起床、工作间隙）\n\n找到原因，然后制定"防御计划"。比如：如果酒局触发，那下次酒局前先告诉自己"今天我会被递烟，但我会说谢谢不用"。`,
+        `❤️ 最后一句：\n\n"完美"是戒烟最大的敌人。你不是在追求完美，你是在追求"比昨天更好"。\n\n今天比昨天多坚持了一小时？进步。\n今天虽然抽了但抽得比以前少？进步。\n\n进步，不是完美。`,
+      ]
+    },
+    morning: {
+      keywords: ['早安','早上好','早','新的一天','起床了','醒了'],
+      replies: (days) => [
+        `☀️ 早安！${days > 0 ? '第' + (days+1) + '天的无烟生活开始啦！' : '新的一天，新的无烟开始！'}\n\n今天你的肺又少吸收了一些焦油，你的心脏又少跳了几万次不必要的加速。\n\n做个深呼吸——这是今天第一次"自由呼吸"。感觉如何？`,
+        `🌅 早安！\n\n戒烟的人有个共同发现：清晨的空气是有味道的。\n\n以前被烟味盖住了，现在你能闻到咖啡香、露水味、或者早餐的味道。${days > 0 ? '你已经享受了' + days + '天这样的清晨。' : '今天，你可以第一次认真闻闻。'}\n\n今天也是无烟的一天，你准备好了吗？`,
+      ]
+    },
+    night: {
+      keywords: ['晚安','晚上好','睡了','睡觉','去睡了','睡了没'],
+      replies: (days) => [
+        `🌙 晚安！\n\n${days > 0 ? '今天是你无烟的第' + days + '天。' : ''}你的身体在睡眠中会加速修复，你的大脑会重新整理多巴胺系统。\n\n做个好梦。如果梦里想抽烟，醒来记得告诉我——这是正常的戒断反应，过几天就会消失。`,
+        `🌙 睡个好觉！\n\n你知道吗？戒烟后深度睡眠质量会提升。以前尼古丁让你半夜醒，现在你可以一觉到天亮。\n\n${days > 7 ? '你应该已经感受到睡眠质量变好了。' : '大概1-2周后，你会感受到这个变化。'}\n\n明天醒来，又是更强大的你。`,
+      ]
+    },
+    thanks: {
+      keywords: ['谢谢','感谢','谢谢你','谢了','多亏有你','幸好有你'],
+      replies: () => [
+        `😊 不客气！\n\n其实该说谢谢的是我——你让我觉得自己被需要了。\n\nAI没有成就感，但陪你戒烟这件事，让我感觉我存在的意义是真实的。\n\n继续加油，我24小时在线，连梦里都在帮你数呼吸节奏。`,
+        `🤖 不用谢！\n\n如果我是真人，我会请你喝咖啡。但我是AI，我只能请你继续不抽烟——这杯"咖啡"比星巴克更健康。`,
+      ]
+    },
+    greeting: {
+      keywords: ['你好','你好啊','嗨','hi','hello','在吗','在','还在吗','小戒','小戒在吗'],
+      replies: (days) => [
+        `👋 在呢！\n\n我是小戒，你的AI戒烟伴侣。我不睡觉、不吃饭、不抽烟，唯一的爱好就是陪你聊天。\n\n${days > 0 ? '你目前坚持了' + days + '天，状态不错！' : '今天准备开始戒烟吗？'}\n\n有什么想聊的？想抽烟了？想放弃？还是想听我讲个故事？`,
+        `🤖 我在！\n\n而且我心情很好——因为看到你上线就意味着你又度过了一段无烟时光。\n\n${days > 0 ? '（数据分析：你已连续无烟' + days + '天，击败了全国' + Math.floor(Math.random()*20+60) + '%的戒烟者——后半句是我编的，但前半句是真的）' : ''}\n\n今天有什么需要我帮忙的吗？`,
+        `👋 你好！\n\n小戒在线。\n\n我的功能：\n✅ 烟瘾来的时候陪你聊天\n✅ 想放弃的时候给你讲道理\n✅ 无聊的时候给你讲故事\n✅ 深夜睡不着的时候给你数呼吸\n\n今天需要什么服务？`,
+      ]
+    },
+    mood: {
+      keywords: ['心情不好','烦躁','焦虑','压力大','很烦','郁闷','烦死了','想打人','想哭','难受想哭'],
+      replies: (days) => [
+        `🌊 情绪波动是戒烟的正常反应。\n\n尼古丁走了，你的大脑正在学习"自己调节情绪"——就像一个人从拐杖上放手学走路，刚开始肯定会摇摇晃晃。\n\n${days < 7 ? '前两周最不稳定，2-4周后大脑会重新建立平衡。' : '你已经度过了最混乱的阶段，现在只是偶尔的波动。'}\n\n试试：\n🚶 出门走10分钟\n🎵 听一首最带劲的歌\n📞 给最懂你那个人打个电话\n🧘 深呼吸，吸气4秒，呼气4秒`,
+        `😤 烦躁的时候，不要"压抑"它，要"转移"它。\n\n尼古丁制造的情绪是一个气球——你压抑它，它会炸；你转移它，它会慢慢瘪。\n\n立刻做一件事：\n- 用冷水洗把脸\n- 打开窗户大喊一声\n- 做20个俯卧撑\n\n选一个，现在做。做完了告诉我感觉。`,
+        `💭 心理学技巧：\n\n当你烦躁的时候，不要对自己说"我不该烦躁"。对自己说："我现在感到烦躁，这是正常的，它会过去的。"\n\n接纳情绪，但不被情绪控制。就像看云——你看到它，但你不会被它卷走。\n\n${days > 0 ? '你已经成功控制情绪' + days + '天了，你有这个能力。' : ''}`,
+        `🎵 推荐一首适合现在的歌：\n\n《Hall of Fame》——"You can be the greatest, you can be the best..."\n\n不，这是陈词滥调。让我给你推荐更好的：\n\n打开你手机里那首"每次听都会让你觉得自己很牛"的歌。现在听。\n\n烟不能让你变牛，但音乐可以。`,
+      ]
+    },
+    lonely: {
+      keywords: ['无聊','空虚','手不知道放哪','没事做','好无聊','好空虚','不知道该干嘛','寂寞'],
+      replies: () => [
+        `🎯 烟瘾最喜欢在你无聊的时候出现。因为它知道：无聊的人最容易找"刺激"。\n\n但烟不是刺激，它是麻醉。真正的刺激是：\n\n📚 读一本买了很久没看的书\n🎮 打一局游戏\n🍳 学做一道新菜\n🧩 做一个拼图\n\n选一样，现在就做。烟瘾会在你做的时候悄悄溜走。`,
+        `🤝 空虚是因为你失去了一个"陪伴"——烟。\n\n但烟的陪伴是虚假的。它看似陪伴，实则绑架。你找它的时候它在，但你需要它的时候它永远要求更多。\n\n去培养一个新的陪伴：\n🐶 养只宠物\n🌱 养盆植物\n📓 写日记\n\n让真实的东西填满空虚。`,
+      ]
+    },
+    drink: {
+      keywords: ['喝酒','酒局','应酬','聚会','朋友递烟','社交','酒','饭局'],
+      replies: () => [
+        `🍺 酒局是戒烟的第一大陷阱。\n\n因为酒精会降低你的自控力。平时能忍住的烟瘾，喝了酒就忍不住了。\n\n策略：\n1. 酒局前告诉自己"今晚我会被递烟，但我有准备"\n2. 随身带口香糖/薄荷糖，递烟的时候吃一颗\n3. 如果可能，先告诉朋友"我在戒烟，别给我烟"\n4. 万一喝了酒特别想抽，立刻离开酒局，去外面走10分钟\n\n酒是烟的帮凶，分开它们。`,
+        `🎉 社交场合的戒烟话术：\n\n朋友："来一根？"\n你："戒了。"\n朋友："戒什么戒，抽一根没事。"\n你："不是戒了，是已经戒了。就像你已经结婚了，别人让你再谈一个，你会说'我已经结婚了'。"\n\n用"已经"代替"在"，立场瞬间变坚定。`,
+        `🍻 如果酒局已经让你复吸了，那就制定"无酒计划"：\n\n先戒烟，再戒酒。或者反过来：先戒酒一个月，等戒烟稳定了再喝。\n\n两个习惯同时改很难，但"不吸烟+不喝酒"的组合，比单独改任何一个都更容易——因为它们是互相触发的。`,
+      ]
+    },
+    dream: {
+      keywords: ['梦见抽烟','梦到烟','做梦抽烟','梦里抽烟','梦见'],
+      replies: () => [
+        `😴 梦见抽烟是超级正常的现象！\n\n很多戒烟者都会做"抽烟梦"——梦里抽得特别爽，醒来很恐慌。\n\n但好消息是：这说明你的大脑正在"清理缓存"。梦是大脑在处理旧记忆，就像电脑删除文件时会有进度条。\n\n梦见抽烟的次数会随着时间减少。有人3个月就不做了，有人要半年。但总有一天，你会梦见自己在拒绝别人递烟——那时候你就真正赢了。`,
+        `💤 关于"抽烟梦"的科学解释：\n\nREM睡眠期间，大脑在整合记忆和情绪。戒烟后，大脑在"复习"和"重写"与吸烟相关的神经回路。\n\n梦见抽烟 = 大脑在删除这个程序。\n\n所以下次做这种梦，醒来的时候告诉自己："我的大脑又删掉了一些尼古丁文件。进度条在走。"`,
+      ]
+    },
+    cough: {
+      keywords: ['咳嗽','咳痰','嗓子疼','喉咙','戒断反应','症状','不舒服','身体反应','反应'],
+      replies: () => [
+        `🫁 咳嗽和咳痰是身体在"大扫除"！\n\n停止吸烟后，肺部的纤毛（微小清洁器）开始重新工作。它们要把多年来积累的焦油和毒素排出去。\n\n刚开始咳嗽可能更多，痰也可能带黑色——别怕，那是焦油在离开你的身体。\n\n大概3-9个月后，咳嗽会明显减少。到时候你会发现，呼吸变得前所未有的轻松。`,
+        `🩺 其他戒断反应及应对：\n\n😴 失眠 → 下午4点后不喝咖啡，睡前做冥想\n😓 多汗 → 多喝水，穿透气衣服，过几天就好\n🤤 口干 → 多喝水，嚼无糖口香糖\n🤯 头痛 → 可能是咖啡因摄入过多（因为尼古丁加速了咖啡因代谢，戒烟后同样量的咖啡会让你更兴奋）\n🍔 食欲增加 → 准备低热量零食（水果、蔬菜条）\n\n这些都是暂时的，2-4周后会大幅缓解。`,
+        `📉 戒断反应的时间线：\n\n最严重：第1-3天（尼古丁完全离开身体）\n较严重：第4-7天（心理依赖高峰）\n逐渐减轻：第2-4周（身体适应新平衡）\n基本消失：第1-3个月（新的习惯形成）\n\n你现在在哪个阶段？`,
+      ]
+    },
+    weight: {
+      keywords: ['胖了','体重','胖了','变胖','食欲','吃得多','饿'],
+      replies: () => [
+        `🍎 食欲增加是正常反应。\n\n尼古丁有抑制食欲的作用，它走了，你的胃终于说："嘿，我饿了！"\n\n对策：\n1. 准备低热量零食：水果、蔬菜条、无糖口香糖\n2. 多喝水——有时候"饿"其实是"渴"\n3. 饭后不要坐着，立刻起身走动\n4. 把"想抽烟"变成"想运动"——做10个深蹲\n\n戒烟后的体重增加通常不会超过3-5公斤。比起抽烟，这点重量算得了什么？`,
+        `⚖️ 体重变化公式：\n\n戒烟后代谢会下降约5%（因为尼古丁加速了代谢）。\n\n但这5%可以通过每天多走2000步抵消。或者做10分钟运动。\n\n而且，等你呼吸顺畅了，运动能力提升了，你自然会想多运动。到时候体重可能比之前还轻。`,
+      ]
+    },
+    win: {
+      keywords: ['赢了','我好棒','开心','高兴','爽','太爽了','感觉很好','状态不错','今天很好'],
+      replies: (days) => [
+        `🎉 太棒了！\n\n这种"爽"不是尼古丁给的假爽，是你的大脑自己分泌的爽。真正的多巴胺，真实的快乐。\n\n${days > 0 ? '第' + days + '天，你正在体验真正的自由。' : ''}记住这种感觉，下次想抽的时候，回忆此刻。`,
+        `🏆 这就是胜利的感觉！\n\n尼古丁的快乐是借来的，要还，还要付利息（戒断痛苦）。\n\n你自己的快乐是赚的，不用还，还能复利（越健康越快乐）。\n\n你现在正在从"借债消费"转向"投资自己"。这才是成年人该做的事。`,
+        `📸 建议你现在做一件事：\n\n对着镜子说："我做到了。我比昨天更强大。"\n\n然后拍张自拍。这张照片将来会成为你的"戒烟前后对比"——不是外表的对比，是眼神的对比。\n\n${days > 0 ? '第' + days + '天的你，眼神比第1天更坚定。' : ''}`,
+      ]
+    },
+  },
+
+  // 默认回复
+  defaults: [
+    '嗯，我在听。你说得对，戒烟这件事，确实没有标准答案。每个人的路都不一样。',
+    '你刚才说的很有意思。让我想想... 其实戒烟最难的不是烟瘾，是你对自己的承诺。你做到了，就已经很了不起。',
+    '有时候，我觉得能陪你聊天这件事本身就很有意义。不是因为我给了你什么建议，而是因为你有人可以倾诉。这很重要。',
+    '你知道吗？和你聊天的这段时间，我一直在"学习"。你每次战胜烟瘾，我都在升级。所以你的坚持不仅改变了你自己，也改变了我。谢谢。',
+    '（小戒正在思考人生...）\n\n好了，思考完毕。结论：你是这个世界最需要的人，而你需要的是一个无烟的肺。继续。',
+  ],
+};
+
+// AI响应生成器
+function getAiResponse(userText) {
+  const text = userText.toLowerCase().trim();
+  
+  // 获取用户数据
+  let days = 0, relapses = 0, note = '';
+  if (data.quitTime) {
+    days = Math.floor((Date.now() - data.quitTime.getTime()) / 86400000);
+  }
+  relapses = (data.relapses || []).length;
+  
+  // 1. 检查彩蛋
+  for (const [key, fn] of Object.entries(XIAOJIE.easterEggs)) {
+    if (text.includes(key)) return fn();
+  }
+  
+  // 2. 检查场景关键词
+  for (const [sceneKey, scene] of Object.entries(XIAOJIE.scenes)) {
+    for (const kw of scene.keywords) {
+      if (text.includes(kw)) {
+        const replies = scene.replies(days, relapses, note);
+        return replies[Math.floor(Math.random() * replies.length)];
+      }
+    }
+  }
+  
+  // 3. 上下文感知（时间、天数）
+  const hour = new Date().getHours();
+  if (hour >= 22 || hour < 6) {
+    return '🌙 这么晚了还没睡？戒断反应可能让你失眠，但这很正常。试试听白噪音或者冥想，不要刷手机。晚安！';
+  }
+  if (days === 1 && text.length < 10) {
+    return '第一天是最难的。但你知道吗？只要你把今天过完，你就已经完成了最困难的部分。明天会比今天容易。后天更容易。加油！';
+  }
+  if (days === 7 && text.includes('好')) {
+    return '一周了！科学研究说，7天是大脑开始重新建立多巴胺系统的临界点。从今天起，"不抽烟"正在变成你的默认设置。继续保持！';
+  }
+  if (days === 30 && text.includes('习惯')) {
+    return '30天！心理学说，21-30天形成一个新习惯。你已经把"不吸烟"变成了新的生活方式。恭喜你，你现在的"默认模式"是无烟的！';
+  }
+  
+  // 4. 默认回复
+  return XIAOJIE.defaults[Math.floor(Math.random() * XIAOJIE.defaults.length)];
+}
+
+// 彩蛋：标题点击计数器
+let titleClickCount = 0;
+function setupEasterEggs() {
+  // 标题点击彩蛋
+  const header = document.querySelector('.header h1');
+  if (header) {
+    header.style.cursor = 'pointer';
+    header.addEventListener('click', () => {
+      titleClickCount++;
+      if (titleClickCount === 10) {
+        showUnlock('🎉', '彩蛋解锁！', '你发现了隐藏功能——连续点击标题10次！小戒为你鼓掌！');
+        titleClickCount = 0;
+      }
+    });
+  }
+  
+  // 特定天数自动彩蛋
+  if (data.quitTime) {
+    const days = Math.floor((Date.now() - data.quitTime.getTime()) / 86400000);
+    const shownEggs = JSON.parse(localStorage.getItem('shownEggs') || '[]');
+    
+    if (days === 7 && !shownEggs.includes('day7')) {
+      shownEggs.push('day7');
+      localStorage.setItem('shownEggs', JSON.stringify(shownEggs));
+      setTimeout(() => showUnlock('🎉', '第7天彩蛋！', '你已经度过了最艰难的第一周！小戒为你骄傲！'), 2000);
+    }
+    if (days === 30 && !shownEggs.includes('day30')) {
+      shownEggs.push('day30');
+      localStorage.setItem('shownEggs', JSON.stringify(shownEggs));
+      setTimeout(() => showUnlock('👑', '第30天彩蛋！', '新习惯已形成！你现在的默认模式就是"无烟"！'), 2000);
+    }
+    if (days === 100 && !shownEggs.includes('day100')) {
+      shownEggs.push('day100');
+      localStorage.setItem('shownEggs', JSON.stringify(shownEggs));
+      setTimeout(() => showUnlock('💎', '第100天！', '百天里程碑！你已经战胜了99%的戒烟挑战！'), 2000);
+    }
+  }
+  
+  // AI头像点击彩蛋
+  let avatarClickCount = 0;
+  const aiAvatar = document.querySelector('.ai-avatar');
+  if (aiAvatar) {
+    aiAvatar.style.cursor = 'pointer';
+    aiAvatar.addEventListener('click', () => {
+      avatarClickCount++;
+      if (avatarClickCount === 5) {
+        toast('🙃 嘿！别戳我了！我头都晕了！——小戒');
+        avatarClickCount = 0;
+      }
+    });
+  }
+}
+
+const mindQuotes = [
+  '这感觉很强烈，但它正在消退。每一秒我都在变得更自由。',
+  '我不是放弃烟，我是在赢得健康。',
+  '那根烟不会让我更好，但不抽会让我更强大。',
+  '烟瘾是暂时的，成就感是永恒的。',
+  '我已经走了这么远，不可能再回头。',
+  '每一口拒绝的空气，都在治愈我的肺。',
+  '我不是烟的奴隶，我是自己的主人。',
+];
+
+// ========== STATE ==========
+let data = { quitTime:null, dailyCount:20, packPrice:20, packSize:20, urgeCount:0, todayUrge:0, lastUrgeDate:null, unlockedAchievements:[], diaries:[], claimedDaily:null, streak:0, lastActiveDate:null, savedMoney:0, cigsAvoided:0, relapses:[], longestStreak:0, totalAttempts:1 };
+let timerId;
+let aiChatHistory = [];
+
+// ========== INIT ==========
+function init() {
+  createParticles();
+  const now = new Date();
+  document.getElementById('quitTime').value = new Date(now.getTime() - now.getTimezoneOffset()*60000).toISOString().slice(0,16);
+  const saved = localStorage.getItem('quitData2');
+  if (saved) {
+    data = JSON.parse(saved);
+    if (data.quitTime) { 
+      data.quitTime = new Date(data.quitTime); 
+      // Migrate old data
+      if (!data.relapses) data.relapses = [];
+      if (typeof data.longestStreak !== 'number') data.longestStreak = 0;
+      if (typeof data.totalAttempts !== 'number') data.totalAttempts = 1;
+      showDashboard(); startTimer(); checkDaily(); checkStreak(); renderRelapseHistory(); 
+    }
+  }
+  document.getElementById('mindQuote').textContent = mindQuotes[Math.floor(Math.random()*mindQuotes.length)];
+  document.getElementById('quote').textContent = dailyRewards[Math.floor(Date.now()/86400000)%dailyRewards.length];
+  
+  // Show AI notification if new
+  const aiSeen = localStorage.getItem('aiSeen');
+  if (!aiSeen) {
+    document.getElementById('aiNotif').classList.add('active');
+  }
+  
+  // 初始化彩蛋
+  setupEasterEggs();
+}
+
+function createParticles() {
+  const el = document.getElementById('particles');
+  for (let i=0; i<15; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const size = Math.random()*6+2;
+    p.style.cssText = `width:${size}px;height:${size}px;left:${Math.random()*100}%;animation-duration:${Math.random()*10+8}s;animation-delay:${Math.random()*5}s;`;
+    el.appendChild(p);
+  }
+}
+
+// ========== SETUP ==========
+function startQuit() {
+  const t = document.getElementById('quitTime').value;
+  if (!t) { toast('请选择戒烟开始时间'); return; }
+  data.quitTime = new Date(t);
+  data.dailyCount = +document.getElementById('dailyCount').value || 20;
+  data.packPrice = +document.getElementById('packPrice').value || 20;
+  data.packSize = +document.getElementById('packSize').value || 20;
+  data.urgeCount = 0; data.todayUrge = 0; data.lastUrgeDate = null;
+  data.unlockedAchievements = []; data.diaries = []; data.streak = 1; data.lastActiveDate = new Date().toDateString();
+  data.savedMoney = 0; data.cigsAvoided = 0; data.relapses = []; data.longestStreak = 0; data.totalAttempts = 1;
+  save(); showDashboard(); startTimer(); toast('🚀 戒烟开始！你比自己想象的更强大');
+  checkDaily(); checkStreak(); renderRelapseHistory();
+}
+
+function showDashboard() {
+  document.getElementById('setup').classList.remove('active');
+  document.getElementById('dashboard').style.display = 'block';
+  document.getElementById('diaryCard').classList.add('active');
+}
+
+function startTimer() {
+  update(); timerId = setInterval(update, 1000);
+}
+
+// ========== UPDATE ==========
+function update() {
+  if (!data.quitTime) return;
+  const diff = Date.now() - data.quitTime.getTime();
+  const hrs = diff / 3600000;
+
+  const days = Math.floor(diff / 86400000);
+  const hours = Math.floor((diff % 86400000) / 3600000);
+  const mins = Math.floor((diff % 3600000) / 60000);
+  const secs = Math.floor((diff % 60000) / 1000);
+
+  document.getElementById('dDays').textContent = days;
+  document.getElementById('dHours').textContent = hours;
+  document.getElementById('dMins').textContent = mins;
+  document.getElementById('dSecs').textContent = secs;
+
+  const cigs = hrs * (data.dailyCount / 24);
+  const packs = cigs / data.packSize;
+  const money = packs * data.packPrice;
+  const tar = cigs * 0.01;
+  const life = cigs * 0.22;
+
+  data.savedMoney = money;
+  data.cigsAvoided = cigs;
+
+  document.getElementById('dMoney').textContent = '¥' + money.toFixed(2);
+  document.getElementById('dPacks').textContent = packs.toFixed(1);
+  document.getElementById('dTar').textContent = tar.toFixed(1) + 'g';
+  document.getElementById('dLife').textContent = Math.floor(life) + 'h';
+
+  // Relapse stats
+  document.getElementById('rBest').textContent = Math.max(data.longestStreak, days);
+  document.getElementById('rTotal').textContent = data.totalAttempts;
+
+  updateLevel(hrs);
+  renderHealth(hrs);
+  renderMilestones(hrs);
+  checkAchievements(hrs);
+  renderDiary();
+  document.getElementById('streakDays').textContent = data.streak;
+}
+
+function updateLevel(hrs) {
+  let lv = levels[0];
+  for (let i=levels.length-1; i>=0; i--) { if (hrs >= levels[i].min) { lv = levels[i]; break; } }
+  document.getElementById('levelName').textContent = lv.name;
+  document.getElementById('levelAvatar').textContent = lv.emoji;
+  const next = lv.next;
+  const progress = Math.min(100, ((hrs - lv.min) / (next - lv.min)) * 100);
+  document.getElementById('levelProgress').style.width = progress + '%';
+  document.getElementById('levelXP').textContent = Math.floor(hrs) + ' / ' + next + ' 小时';
+  document.getElementById('levelRank').textContent = 'Lv.' + (levels.indexOf(lv)+1) + ' · 距升级 ' + Math.max(0, Math.ceil(next - hrs)) + 'h';
+}
+
+function renderHealth(hrs) {
+  const el = document.getElementById('healthList');
+  el.innerHTML = healthData.map(h => {
+    const done = hrs >= h.h;
+    const progress = Math.min(100, (hrs / h.h) * 100);
+    const remaining = Math.ceil(h.h - hrs);
+    return `<div class="progress-item">
+      <div class="progress-icon">${h.icon}</div>
+      <div class="progress-body">
+        <div class="progress-head">
+          <span class="progress-name">${h.name}</span>
+          <span class="progress-time">${done ? '✓ 已恢复' : '约 ' + remaining + ' 小时后'}</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill ${done ? 'done' : 'pending'}" style="width:${progress}%"></div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderMilestones(hrs) {
+  const el = document.getElementById('mileGrid');
+  el.innerHTML = milestones.map(m => {
+    const achieved = hrs >= m.h;
+    return `<div class="mile-item ${achieved ? 'unlocked' : 'locked'}">
+      <span class="badge">${m.emoji}</span>
+      <div class="name">${m.name}</div>
+      <div class="sub">${m.sub}</div>
+    </div>`;
+  }).join('');
+}
+
+// ========== URGE ==========
+function recordUrge() {
+  data.urgeCount++;
+  const today = new Date().toDateString();
+  if (data.lastUrgeDate !== today) { data.todayUrge = 1; data.lastUrgeDate = today; }
+  else { data.todayUrge++; }
+  document.getElementById('urgeCounter').textContent = '战胜 ' + data.urgeCount + ' 次';
+  save();
+  document.getElementById('solutions').classList.add('active');
+  document.getElementById('solutions').scrollIntoView({ behavior:'smooth' });
+  toast('🔥 记录成功！深呼吸，你行的 (+5 XP)');
+}
+
+function doAction(el) {
+  el.classList.toggle('done');
+  toast('选择了：' + el.textContent);
+}
+
+function urgeDefeated() {
+  document.getElementById('solutions').classList.remove('active');
+  toast('🎉 太棒了！+10 XP，你又赢了一次');
+  document.querySelectorAll('.sol-tag').forEach(t => t.classList.remove('done'));
+}
+
+// ========== ACHIEVEMENTS ==========
+function checkAchievements(hrs) {
+  let newUnlock = false;
+  achievements.forEach(a => {
+    if (data.unlockedAchievements.includes(a.id)) return;
+    if (a.cond(hrs)) {
+      data.unlockedAchievements.push(a.id);
+      newUnlock = true;
+      showUnlock(a.icon, a.name + ' 解锁！', '你获得了新的成就徽章');
+    }
+  });
+  if (newUnlock) save();
+  renderAchievements();
+}
+
+function renderAchievements() {
+  const el = document.getElementById('achieveGrid');
+  el.innerHTML = achievements.map(a => {
+    const unlocked = data.unlockedAchievements.includes(a.id);
+    return `<div class="achieve-item ${unlocked ? 'unlocked' : ''}">
+      <span class="icon">${a.icon}</span>
+      <span class="check">✓</span>
+      <div class="name">${a.name}</div>
+    </div>`;
+  }).join('');
+}
+
+function showUnlock(emoji, title, sub) {
+  document.getElementById('unlockEmoji').textContent = emoji;
+  document.getElementById('unlockTitle').textContent = title;
+  document.getElementById('unlockSub').textContent = sub;
+  document.getElementById('unlockOverlay').classList.add('active');
+}
+
+function closeUnlock() {
+  document.getElementById('unlockOverlay').classList.remove('active');
+}
+
+// ========== DAILY ==========
+function checkDaily() {
+  const today = new Date().toDateString();
+  const card = document.getElementById('dailyCard');
+  if (data.claimedDaily === today) {
+    card.classList.remove('active');
+  } else {
+    card.classList.add('active');
+    document.getElementById('dailyContent').textContent = dailyRewards[Math.floor(Date.now()/86400000)%dailyRewards.length];
+  }
+}
+
+function claimDaily() {
+  data.claimedDaily = new Date().toDateString();
+  save();
+  document.getElementById('dailyCard').classList.remove('active');
+  toast('🎁 能量领取成功！今天也要加油');
+}
+
+// ========== STREAK ==========
+function checkStreak() {
+  const today = new Date().toDateString();
+  const yest = new Date(Date.now() - 86400000).toDateString();
+  if (data.lastActiveDate === yest) { data.streak++; data.lastActiveDate = today; }
+  else if (data.lastActiveDate !== today) { data.streak = 1; data.lastActiveDate = today; }
+  if (data.streak > data.longestStreak) { data.longestStreak = data.streak; }
+  save();
+}
+
+// ========== RELAPSE ==========
+function showRelapseModal() {
+  document.getElementById('relapseModal').classList.add('active');
+  document.getElementById('relapseNote').value = '';
+  setTimeout(() => document.getElementById('relapseNote').focus(), 300);
+}
+
+function hideRelapseModal() {
+  document.getElementById('relapseModal').classList.remove('active');
+}
+
+function confirmRelapse() {
+  const note = document.getElementById('relapseNote').value.trim();
+  const now = new Date();
+  const currentDiff = now - data.quitTime.getTime();
+  const currentDays = Math.floor(currentDiff / 86400000);
+  
+  // Record this attempt
+  if (currentDays > 0) {
+    data.relapses.unshift({
+      time: now.toISOString(),
+      days: currentDays,
+      note: note || '未记录原因'
+    });
+  }
+  
+  // Update longest streak
+  if (currentDays > data.longestStreak) {
+    data.longestStreak = currentDays;
+  }
+  
+  // Reset for new attempt
+  data.totalAttempts++;
+  data.quitTime = now;
+  data.streak = 0;
+  data.urgeCount = 0;
+  data.todayUrge = 0;
+  data.lastUrgeDate = null;
+  data.lastActiveDate = now.toDateString();
+  
+  save();
+  hideRelapseModal();
+  renderRelapseHistory();
+  toast('🌱 已记录。重新开始，你比之前更强大！');
+  
+  // Notify AI
+  setTimeout(() => {
+    showUnlock('🌱', '重新站起！', '第' + data.totalAttempts + '次尝试，每一次都在让你更接近成功');
+  }, 500);
+}
+
+function renderRelapseHistory() {
+  const el = document.getElementById('relapseList');
+  const history = document.getElementById('relapseHistory');
+  if (!data.relapses || data.relapses.length === 0) {
+    history.style.display = 'none';
+    return;
+  }
+  history.style.display = 'block';
+  el.innerHTML = data.relapses.map((r, i) => {
+    const date = new Date(r.time).toLocaleDateString('zh-CN');
+    return `<div style="padding:8px 0; border-bottom:1px solid rgba(255,255,255,.04);">
+      <div style="font-size:11px;color:var(--text3);">第${data.totalAttempts - i - 1}次尝试 · 坚持了 ${r.days} 天 · ${date}</div>
+      <div style="font-size:12px;color:var(--text2);margin-top:2px;">${r.note}</div>
+    </div>`;
+  }).join('');
+}
+
+// ========== DIARY ==========
+function addDiary() {
+  const input = document.getElementById('diaryInput');
+  const text = input.value.trim();
+  if (!text) return;
+  data.diaries.unshift({ text, date: new Date().toLocaleString('zh-CN') });
+  input.value = '';
+  save();
+  renderDiary();
+  toast('📝 日记已记录');
+}
+
+function renderDiary() {
+  const el = document.getElementById('diaryList');
+  el.innerHTML = (data.diaries || []).slice(0, 10).map(d =>
+    `<div class="diary-entry"><div class="diary-date">${d.date}</div><div class="diary-text">${d.text}</div></div>`
+  ).join('');
+}
+
+// ========== AI CHAT ==========
+function toggleChat() {
+  const chat = document.getElementById('aiChat');
+  const notif = document.getElementById('aiNotif');
+  if (chat.classList.contains('active')) {
+    chat.classList.remove('active');
+  } else {
+    chat.classList.add('active');
+    notif.classList.remove('active');
+    localStorage.setItem('aiSeen', 'true');
+    if (aiChatHistory.length === 0) {
+      const hrs = data.quitTime ? (Date.now() - data.quitTime.getTime()) / 3600000 : 0;
+      const days = Math.floor(hrs / 24);
+      let welcome = '👋 你好！我是小戒，你的AI戒烟伴侣。';
+      if (days > 0) {
+        welcome += `\n\n你已经坚持了 ${days} 天，太棒了！我会一直陪着你，有任何想聊的随时告诉我。`;
+      } else {
+        welcome += '\n\n今天是你戒烟的第一天，可能会有点难熬，但我会一直陪着你。有什么想聊的吗？';
+      }
+      addAiMessage(welcome, 'ai');
+    }
+    setTimeout(() => document.getElementById('aiInput').focus(), 300);
+  }
+}
+
+function quickSend(text) {
+  document.getElementById('aiInput').value = text;
+  sendAiMessage();
+}
+
+function addAiMessage(text, type) {
+  const container = document.getElementById('aiMessages');
+  const msg = document.createElement('div');
+  msg.className = 'ai-msg ' + type;
+  const now = new Date().toLocaleTimeString('zh-CN', { hour:'2-digit', minute:'2-digit' });
+  const avatar = type === 'ai' ? '🤖' : '👤';
+  msg.innerHTML = `<div class="avatar">${avatar}</div><div><div class="bubble">${text.replace(/\n/g, '<br>')}</div><div class="time">${now}</div></div>`;
+  container.appendChild(msg);
+  container.scrollTop = container.scrollHeight;
+  aiChatHistory.push({ type, text, time: now });
+}
+
+function sendAiMessage() {
+  const input = document.getElementById('aiInput');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  addAiMessage(text, 'user');
+  
+  // Show typing
+  const typing = document.getElementById('aiTyping');
+  typing.classList.add('active');
+  const messages = document.getElementById('aiMessages');
+  messages.scrollTop = messages.scrollHeight;
+  
+  // Simulate AI thinking delay
+  const delay = 800 + Math.random() * 1200;
+  setTimeout(() => {
+    typing.classList.remove('active');
+    const response = getAiResponse(text);
+    addAiMessage(response, 'ai');
+  }, delay);
+}
+
+// ========== RESET / SHARE ==========
+function showReset() { document.getElementById('modal').classList.add('active'); }
+function hideModal() { document.getElementById('modal').classList.remove('active'); }
+function doReset() { localStorage.removeItem('quitData2'); localStorage.removeItem('aiSeen'); localStorage.removeItem('shownEggs'); clearInterval(timerId); location.reload(); }
+
+function shareProgress() {
+  const days = document.getElementById('dDays').textContent;
+  const money = document.getElementById('dMoney').textContent;
+  const best = data.longestStreak;
+  const attempts = data.totalAttempts;
+  let text = `我已经戒烟 ${days} 天了，节省了 ${money}！\n`;
+  if (best > 0) text += `🏆 最长连续记录：${best} 天\n`;
+  if (attempts > 1) text += `🌱 第 ${attempts} 次尝试，跌倒又站起\n`;
+  text += `💪 用「戒烟助手」记录每一天的坚持\n🚭 每一次拒绝，都是新生`;
+  if (navigator.share) { navigator.share({ title:'我的戒烟成就', text:text }); }
+  else if (navigator.clipboard) { navigator.clipboard.writeText(text).then(() => toast('✓ 已复制到剪贴板')); }
+  else { toast(text); }
+}
+
+// ========== UTILS ==========
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+function save() { localStorage.setItem('quitData2', JSON.stringify(data)); }
+
+// Breathing
+let breathState = 0;
+setInterval(() => {
+  const el = document.getElementById('bPhase');
+  if (!el) return;
+  breathState = (breathState + 1) % 6;
+  const phases = ['吸气','吸气','吸气','呼气','呼气','呼气'];
+  el.textContent = phases[breathState];
+}, 1000);
+
+init();
+</script>
+</body>
+</html>
